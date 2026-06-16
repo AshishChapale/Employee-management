@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employee Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body onload="loadEmployees()">
+
+<div class="container large">
+    <h2>Employee Management System</h2>
+    <p class="subtitle">Create, Read, Update and Delete Employee Records</p>
+
+    <input type="hidden" id="empId">
+
+    <input type="text" id="name" placeholder="Employee Name">
+    <input type="email" id="email" placeholder="Employee Email">
+    <input type="text" id="department" placeholder="Department">
+    <input type="text" id="designation" placeholder="Designation">
+    <input type="number" id="salary" placeholder="Salary">
+    <input type="text" id="phone" placeholder="Phone Number">
+
+    <button onclick="addEmployee()" id="addBtn">Add Employee</button>
+    <button onclick="updateEmployee()" id="updateBtn" style="display:none;">Update Employee</button>
+
+    <p id="message"></p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Designation</th>
+                <th>Salary</th>
+                <th>Phone</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="employeeTable"></tbody>
+    </table>
+</div>
+
+<script>
+function addEmployee() {
+    const employee = getEmployeeData();
+
+    if (!employee.name || !employee.email) {
+        document.getElementById("message").innerText = "Name and email are required";
+        return;
+    }
+
+    fetch("http://localhost:8080/api/employees/add", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(employee)
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById("message").innerText = data.message;
+        clearForm();
+        loadEmployees();
+    });
+}
+
+function loadEmployees() {
+    fetch("http://localhost:8080/api/employees/all")
+    .then(response => response.json())
+    .then(employees => {
+        let rows = "";
+
+        employees.forEach(emp => {
+            rows += `
+                <tr>
+                    <td>${emp.id}</td>
+                    <td>${emp.name}</td>
+                    <td>${emp.email}</td>
+                    <td>${emp.department}</td>
+                    <td>${emp.designation}</td>
+                    <td>${emp.salary}</td>
+                    <td>${emp.phone}</td>
+                    <td>
+                        <button onclick="editEmployee(${emp.id}, '${emp.name}', '${emp.email}', '${emp.department}', '${emp.designation}', ${emp.salary}, '${emp.phone}')">Edit</button>
+                        <button onclick="deleteEmployee(${emp.id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("employeeTable").innerHTML = rows;
+    });
+}
+
+function editEmployee(id, name, email, department, designation, salary, phone) {
+    document.getElementById("empId").value = id;
+    document.getElementById("name").value = name;
+    document.getElementById("email").value = email;
+    document.getElementById("department").value = department;
+    document.getElementById("designation").value = designation;
+    document.getElementById("salary").value = salary;
+    document.getElementById("phone").value = phone;
+
+    document.getElementById("addBtn").style.display = "none";
+    document.getElementById("updateBtn").style.display = "block";
+}
+
+function updateEmployee() {
+    const id = document.getElementById("empId").value;
+    const employee = getEmployeeData();
+
+    fetch("http://localhost:8080/api/employees/update/" + id, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(employee)
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById("message").innerText = data.message;
+        clearForm();
+        loadEmployees();
+
+        document.getElementById("addBtn").style.display = "block";
+        document.getElementById("updateBtn").style.display = "none";
+    });
+}
+
+function deleteEmployee(id) {
+    fetch("http://localhost:8080/api/employees/delete/" + id, {
+        method: "DELETE"
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById("message").innerText = data.message;
+        loadEmployees();
+    });
+}
+
+function getEmployeeData() {
+    return {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        department: document.getElementById("department").value,
+        designation: document.getElementById("designation").value,
+        salary: document.getElementById("salary").value,
+        phone: document.getElementById("phone").value
+    };
+}
+
+function clearForm() {
+    document.getElementById("empId").value = "";
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("department").value = "";
+    document.getElementById("designation").value = "";
+    document.getElementById("salary").value = "";
+    document.getElementById("phone").value = "";
+}
+</script>
+
+</body>
+</html>
